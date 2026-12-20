@@ -27,6 +27,18 @@ jobs:
           cp leyly_files/android_manifest/AndroidManifest.xml app/android/app/src/main/AndroidManifest.xml
           mkdir -p app/android/app/src/main/kotlin/com/example/leyly
           cp leyly_files/kotlin/MainActivity.kt app/android/app/src/main/kotlin/com/example/leyly/MainActivity.kt
+      - name: Force compileSdk 36 for old plugins
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/sdk.gradle <<'GRADLE'
+          allprojects {
+            afterEvaluate { p ->
+              if (p.plugins.hasPlugin('com.android.library')) {
+                p.android.compileSdk = 36
+              }
+            }
+          }
+          GRADLE
       - name: Build APK
         working-directory: app
         run: |
