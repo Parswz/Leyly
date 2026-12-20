@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,8 +30,16 @@ jobs:
       - name: Build APK
         working-directory: app
         run: |
-          flutter pub get
-          flutter build apk --release
+          set -o pipefail
+          (flutter pub get && flutter build apk --release -v) 2>&1 | tee ../build.log
+      - name: Publish log to logs branch
+        if: always()
+        run: |
+          mkdir -p /tmp/lg && tail -n 400 build.log > /tmp/lg/build-tail.log || true
+          grep -n -i -E "error|e: |FAILURE|exception|what went wrong" build.log | head -80 > /tmp/lg/build-errors.log || true
+          cd /tmp/lg && git init -q -b logs && git config user.name bot && git config user.email bot@example.com
+          git add -A && git commit -qm "build log"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" logs
       - uses: actions/upload-artifact@v4
         with:
           name: leyly-apk
